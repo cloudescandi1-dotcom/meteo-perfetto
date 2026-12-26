@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-W+ynMXhsMyoHSNyKQsoyKrze/qOaF2frH0jcc5mQKoE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org https://tilecache.rainviewer.com; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.weather.gov https://api-bdc.io https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-L+OyaTIo6krdVkdKeFqdc3zbxcEj7RlkK95D6u0bZzE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org https://tilecache.rainviewer.com; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.weather.gov https://api-bdc.io https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d1a33">
 <meta name="description" content="Meteo Perfetto: cosa succede adesso, nelle prossime ore e nella settimana.">
@@ -295,7 +295,8 @@ function scegli(si){
     if(si){ localStorage.setItem("mp_consenso","si");
       for(const k in MEM) if(k==="mp_last"||localStorage.getItem(k)==null) localStorage.setItem(k,JSON.stringify(MEM[k]));
       location.reload(); return; }
-    localStorage.clear(); localStorage.setItem("mp_consenso","no");
+    // solo le chiavi di questa app: gli altri siti di Impresa Gigi usano la stessa memoria del browser
+    Object.keys(localStorage).filter(k=>k.startsWith("mp_")).forEach(k=>localStorage.removeItem(k)); localStorage.setItem("mp_consenso","no");
   }catch(e){}
   $("#consenso").classList.add("hidden");
 }
@@ -832,8 +833,8 @@ async function refresh(full){
     render(); checkRain();
   }catch(e){
     const c=load("mp_cache",null);
-    if(c&&near(c,S)){ S.data=c.D; S.marine=c.Mr; S.radar=null; S.cons=consensus(c.D); render(); $("#app").insertAdjacentHTML("afterbegin",`<div class="err" style="margin-bottom:14px">Sei offline: dati del ${new Date(c.at).toLocaleString("it-IT")}</div>`); }
-    else showErr("Non riesco a scaricare il meteo. Controlla la connessione e riprova.");
+    try{ if(!c||!near(c,S)) throw 0; S.data=c.D; S.marine=c.Mr; S.radar=null; S.cons=consensus(c.D); render(); $("#app").insertAdjacentHTML("afterbegin",`<div class="err" style="margin-bottom:14px">Sei offline: dati del ${new Date(c.at).toLocaleString("it-IT")}</div>`); }
+    catch(x){ S.cons=null; showErr("Non riesco a scaricare il meteo. Controlla la connessione e riprova."); }
   }finally{ busy=false; $("#refreshBtn").classList.remove("spin"); }
 }
 $("#refreshBtn").onclick=()=>refresh(false);
@@ -859,7 +860,9 @@ async function checkRain(){
 }
 
 // ===== Avvio =====
-S.favs=load("mp_favs",DEFAULT_FAVS.slice()); S.recent=load("mp_recent",[]); S.notify=!!load("mp_notify",false);
+// salvataggi rovinati o manomessi: si tengono solo i luoghi ben fatti, cosi' l'app parte sempre
+const luoghi=(k,d)=>{const v=load(k,d); return Array.isArray(v)?v.filter(f=>f&&typeof f==="object"&&isFinite(f.lat)&&isFinite(f.lon)).slice(0,100):d;};
+S.favs=luoghi("mp_favs",DEFAULT_FAVS.slice()); S.recent=luoghi("mp_recent",[]); S.notify=!!load("mp_notify",false);
 const last=load("mp_last",null);
 if(last&&last.lat!=null) setPlace(last.lat,last.lon,last.name,last.geo);
 else locate(()=>setPlace(44.0594,12.5683,"Rimini"));

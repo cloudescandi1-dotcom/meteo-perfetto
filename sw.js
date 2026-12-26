@@ -1,6 +1,6 @@
 // Tiene in memoria la pagina, così l'app si apre anche senza rete.
 // I dati meteo passano sempre dalla rete: se manca, la pagina usa l'ultimo salvataggio.
-const CACHE = "meteo-perfetto-v6";
+const CACHE = "meteo-perfetto-v7";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "privacy.html", "icon-192.png", "icon-512.png",
   "lib/leaflet/leaflet.css", "lib/leaflet/leaflet.js"];
 
@@ -8,7 +8,7 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter((k) => k.startsWith("meteo-perfetto-") && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
