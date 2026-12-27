@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-L+OyaTIo6krdVkdKeFqdc3zbxcEj7RlkK95D6u0bZzE=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org https://tilecache.rainviewer.com; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.weather.gov https://api-bdc.io https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Miip9lnZEJ0aD3yW/UBYA7N3tIZ1ta+DYjJJreLjm70=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org https://tilecache.rainviewer.com; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.weather.gov https://api-bdc.io https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d1a33">
 <meta name="description" content="Meteo Perfetto: cosa succede adesso, nelle prossime ore e nella settimana.">
@@ -103,6 +103,8 @@
   .fact b{font-size:17px;font-weight:600;display:block;margin-top:2px;line-height:1.2;overflow-wrap:anywhere}
   .fact em{font-style:normal;color:var(--mut);font-size:12px}
   .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.2);color:var(--mut)}
+  a.chip{position:relative;text-decoration:none}
+  a.chip::after{content:"";position:absolute;inset:-9px -4px}
   .chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
   .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 
@@ -151,6 +153,10 @@
   .alert.red{background:rgba(255,143,143,.12);border-color:rgba(255,143,143,.4)}
   .alert.ok{background:rgba(126,226,184,.1);border-color:rgba(126,226,184,.3)}
   .alert small{display:block;color:var(--mut)}
+  .alert.neutro{background:rgba(255,255,255,.05);border-color:var(--card-b)}
+  .alert.neutro svg{width:18px;height:18px;flex:0 0 18px;margin-top:2px;color:var(--mut)}
+  .riga-allerte a{position:relative;white-space:nowrap}
+  .riga-allerte a::after{content:"";position:absolute;inset:-10px -10px}
   .note{font-size:12px;color:var(--mut);margin-top:8px}
   .note a{color:var(--acc)}
   .notify{margin-top:12px;width:100%;padding:11px;border-radius:14px;background:rgba(124,200,255,.16);border:1px solid rgba(124,200,255,.4);font-weight:600}
@@ -265,11 +271,12 @@ const HOURLY=["temperature_2m","apparent_temperature","relative_humidity_2m","pr
 const MIN15=["precipitation"];
 function weight(m,leadH){ const t=Math.min(1,Math.max(0,(leadH-24)/48)); return m.s*(1-t)+m.l*t; }
 
+const RIMINI_GEO={cc:"IT",country:"Italia",region:"Emilia-Romagna",admin2:"Rimini"};
 const DEFAULT_FAVS=[
-  {name:"Rimini",lat:44.0594,lon:12.5683},
-  {name:"Roma",lat:41.9028,lon:12.4964},
-  {name:"Milano",lat:45.4642,lon:9.19},
-  {name:"Bologna",lat:44.4949,lon:11.3426}
+  {name:"Rimini",lat:44.0594,lon:12.5683,geo:RIMINI_GEO},
+  {name:"Roma",lat:41.9028,lon:12.4964,geo:{cc:"IT",country:"Italia",region:"Lazio",admin2:"Roma"}},
+  {name:"Milano",lat:45.4642,lon:9.19,geo:{cc:"IT",country:"Italia",region:"Lombardia",admin2:"Milano"}},
+  {name:"Bologna",lat:44.4949,lon:11.3426,geo:{cc:"IT",country:"Italia",region:"Emilia-Romagna",admin2:"Bologna"}}
 ];
 const S={lat:null,lon:null,name:"",geo:null,favs:[],recent:[],data:null,marine:null,radar:null,cons:null,notify:false,lastRainAlert:0};
 
@@ -508,7 +515,7 @@ function buildNow(C,R){
 }
 function nearStation(D){
   const L=D&&D.s; if(!L) return null; const nowMin=Date.now()/6e4; let best=null;
-  for(const s of L){ if(nowMin-s[4]>100) continue; const d=km(S.lat,S.lon,s[1],s[2]); if(d<=25&&(!best||d<best.dist)) best={dist:d,elev:s[3],temp:s[5],wx:String(s[7]||""),cov:s[8]}; }
+  for(const s of L){ if(nowMin-s[4]>100) continue; const d=km(S.lat,S.lon,s[1],s[2]); if(d<=25&&(!best||d<best.dist)) best={dist:d,min:s[4],elev:s[3],temp:s[5],wx:String(s[7]||""),cov:s[8]}; }
   return best;
 }
 function km(a,b,c,d){ const r=Math.PI/180, x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2; return 12742*Math.asin(Math.sqrt(x)); }
@@ -527,6 +534,22 @@ function officialAlerts(){
   (S.usAlerts||[]).forEach(a=>out.push(a));
   return out.sort((x,y)=>y.l-x.l||x.da-y.da);
 }
+// Le allerte europee arrivano da un file del sito: si dice sempre quando sono state lette davvero
+const PAESI_ALLERTE={AT:"austria",BE:"belgium",BA:"bosnia-herzegovina",BG:"bulgaria",HR:"croatia",CY:"cyprus",CZ:"czechia",DK:"denmark",EE:"estonia",FI:"finland",FR:"france",DE:"germany",GR:"greece",HU:"hungary",IS:"iceland",IE:"ireland",IL:"israel",IT:"italy",LV:"latvia",LT:"lithuania",LU:"luxembourg",MT:"malta",MD:"moldova",ME:"montenegro",NL:"netherlands",NO:"norway",PL:"poland",PT:"portugal",MK:"republic-of-north-macedonia",RO:"romania",RS:"serbia",SK:"slovakia",SI:"slovenia",ES:"spain",SE:"sweden",CH:"switzerland",UA:"ukraine",GB:"united-kingdom"};
+const ALLERTE_VECCHIE_MIN=60;
+const quantoFa=min=>min<1?"adesso":min<60?min+" min fa":min<90?"1 ora fa":min<48*60?Math.round(min/60)+" ore fa":Math.round(min/1440)+" giorni fa";
+// ok = lette da poco; vecchie = lette ma da più di un'ora; breve = etichetta; testo = riga piccola negli avvisi
+function statoAllerte(){
+  const g=S.geo, cc=((g&&g.cc)||"IT").toUpperCase(), paese=PAESI_ALLERTE[cc], A=S.allerte;
+  if(cc!=="US"&&!paese) return {ok:false,breve:"non disponibili",testo:"Allerte ufficiali non disponibili qui"};
+  if(cc!=="US"&&!(g&&g.region)) return {ok:false,breve:"non lette",testo:"Allerte non lette: manca la regione"};
+  const quando=cc==="US"?S.usAlerts&&S.usQuando:A&&Array.isArray(A.a)&&(A.paesi?A.paesi[paese]:A.agg), t=quando?new Date(quando).getTime():NaN;
+  if(!isFinite(t)) return {ok:false,breve:"non lette",testo:"Allerte ufficiali non lette in questo momento"};
+  const min=Math.max(0,Math.floor((Date.now()-t)/6e4)), d=new Date(t), fa=quantoFa(min);
+  if(min<=ALLERTE_VECCHIE_MIN) return {ok:true,breve:fa,testo:`Allerte ufficiali lette alle ${hm(d)}`};
+  const giorno=localDate(d)===localDate(new Date())?"":d.toLocaleDateString("it-IT",{day:"numeric",month:"numeric"})+" ";
+  return {ok:false,vecchie:true,breve:fa,testo:`Allerte ufficiali lette ${fa} (${giorno}${hm(d)})`};
+}
 function periodo(a){
   const f=t=>giornoSett(new Date(t))+" "+hm(new Date(t));
   return a.da<=Date.now()?`In corso fino a ${f(a.a)}`:`Da ${f(a.da)} a ${f(a.a)}`;
@@ -534,8 +557,9 @@ function periodo(a){
 async function loadUsAlerts(){
   if(!S.geo||(S.geo.cc||"").toUpperCase()!=="US") return [];
   const j=await fetchJSON(`https://api.weather.gov/alerts/active?point=${S.lat.toFixed(4)},${S.lon.toFixed(4)}`,0);
+  if(!j||!Array.isArray(j.features)) return null;
   const lv={Extreme:4,Severe:3,Moderate:2};
-  return ((j&&j.features)||[]).map(f=>f.properties).filter(p=>lv[p.severity]).map(p=>({l:lv[p.severity],titolo:p.event,da:new Date(p.onset||p.effective).getTime(),a:new Date(p.ends||p.expires).getTime(),x:p.headline||""}));
+  return j.features.map(f=>f.properties).filter(p=>lv[p.severity]).map(p=>({l:lv[p.severity],titolo:p.event,da:new Date(p.onset||p.effective).getTime(),a:new Date(p.ends||p.expires).getTime(),x:p.headline||""}));
 }
 function nowcastText(C,R,cur){
   const st=C.steps; const wetNow=isWet(cur.code);
@@ -595,7 +619,10 @@ function render(){
   const marine=marineNow();
   const ds=new Date().toISOString().slice(0,10), sun=C.sun[Object.keys(C.sun).find(k=>k===localDate(new Date()))]||{};
   const moon=moonPhase(new Date());
-  const al=alerts(C), link=alertLink(), offi=officialAlerts();
+  const al=alerts(C), link=alertLink(), offi=officialAlerts(), sa=statoAllerte();
+  const linkAllerte=(testo,classe,inizio)=>`<a${classe?` class="${classe}"`:""} href="${link.url}" target="_blank" rel="noopener" aria-label="${inizio}${link.label} (si apre in una nuova scheda)">${testo}</a>`;
+  const nessuno=offi.length?"Nient'altro dalle previsioni":sa.ok?"Nessun avviso":"Nessun avviso dalle previsioni";
+  const info=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.2"/></svg>`;
 
   $("#app").innerHTML=`
   <div class="grid">
@@ -623,7 +650,9 @@ function render(){
       </div>
       <div class="meta">
         <span class="chip"><i style="background:${rc}"></i>${rl}</span>
-        <span class="chip">Aggiornato ${hm(new Date())}</span>
+        <span class="chip">Previsioni ${hm(new Date())}</span>
+        ${linkAllerte(`${sa.vecchie?`<i style="background:var(--warn)"></i>`:""}Allerte: ${sa.breve}`,"chip",`Allerte: ${sa.breve}. ${sa.vecchie?"Dati non aggiornati. ":""}Apri le `)}
+        ${S.obs?`<span class="chip">Stazione vicina ${hm(new Date(S.obs.min*6e4))}</span>`:""}
       </div>
     </section>
 
@@ -641,8 +670,9 @@ function render(){
     <section class="card a-avv">
       <h2>Avvisi</h2>
       ${offi.map(a=>`<div class="official l${a.l}"><span class="dot"></span><div><b>${esc(a.titolo)}</b><small>${esc(periodo(a))}${a.x?"<br>"+esc(a.x):""}</small></div></div>`).join("")}
-      ${al.length?al.map(([c,t,d])=>`<div class="alert ${c}">⚠️<div><b>${t}</b><small>${d}</small></div></div>`).join(""):`<div class="alert ok">✅<div><b>${offi.length?"Nient'altro dalle previsioni":"Nessun avviso"}</b><small>Niente di rilevante nelle prossime 24 ore</small></div></div>`}
-      <div class="note">Gli avvisi colorati sono le allerte ufficiali; gli altri sono calcolati dalle previsioni. Per i dettagli apri le <a href="${link.url}" target="_blank" rel="noopener">${link.label}</a>.</div>
+      ${al.length?al.map(([c,t,d])=>`<div class="alert ${c}">⚠️<div><b>${t}</b><small>${d}</small></div></div>`).join(""):`<div class="alert ${sa.ok?"ok":"neutro"}">${sa.ok?"✅":info}<div><b>${nessuno}</b><small>Niente di rilevante nelle prossime 24 ore</small></div></div>`}
+      <div class="note riga-allerte">${sa.testo} · ${sa.ok?linkAllerte("Dettagli","","Dettagli: "):linkAllerte("Controlla ora","","Controlla ora le ")}</div>
+      ${offi.length||al.length?`<div class="note">Gli avvisi con il pallino sono le allerte ufficiali; gli altri sono calcolati dalle previsioni.</div>`:""}
       <button class="notify" id="notifyBtn">${S.notify?"🔔 Ti avviso se sta per piovere":"🔕 Avvisami se sta per piovere"}</button>
       <h2 style="margin-top:18px">Sole e luna</h2>
       <div class="details">
@@ -783,7 +813,9 @@ async function placeFromGps(lat,lon){
 }
 function setPlace(lat,lon,name,geo){
   lat=+lat; lon=+lon;
-  if(!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){ lat=44.0594; lon=12.5683; name="Rimini"; geo=null; }
+  if(!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){ lat=44.0594; lon=12.5683; name="Rimini"; geo=RIMINI_GEO; }
+  if(!geo){ const noto=DEFAULT_FAVS.find(f=>f.name===name&&near(f,{lat,lon})); if(noto) geo=noto.geo; }
+  if(S.lat!==lat||S.lon!==lon) S.usAlerts=null;
   S.lat=lat; S.lon=lon; S.name=String(name||"").replace(/\s*\((Provincia|Province|Città metropolitana)[^)]*\)\s*$/i,"").slice(0,80); S.geo=geo&&typeof geo==="object"?{cc:String(geo.cc||""),country:String(geo.country||""),region:String(geo.region||""),admin2:String(geo.admin2||"")}:null; name=S.name;
   // "Marina di Pisa (Pisa)": nome grande "Marina di Pisa", sotto "Pisa, Toscana"
   const m=name.match(/^(.*?)\s*\(([^)]+)\)$/);
@@ -827,8 +859,8 @@ async function refresh(full){
   if(full&&!S.cons){ $("#app").innerHTML=`<div class="loader"><canvas class="orb" aria-hidden="true"></canvas>Carico il meteo…</div>`; orb($("#app .orb")); }
   try{
     const [D,Mr,R,ST,AL,US]=await Promise.all([loadForecast(S.lat,S.lon),loadMarine(S.lat,S.lon),radarNow(S.lat,S.lon).catch(()=>null),
-      fetchJSON("dati/stazioni.json",0),fetchJSON("dati/allerte.json",0),loadUsAlerts().catch(()=>[])]);
-    S.data=D; S.marine=Mr; S.radar=R; S.elev=D.elevation; S.obs=nearStation(ST); S.allerte=AL; S.usAlerts=US; S.cons=consensus(D);
+      fetchJSON("dati/stazioni.json",0),fetchJSON("dati/allerte.json",0),loadUsAlerts().catch(()=>null)]);
+    S.data=D; S.marine=Mr; S.radar=R; S.elev=D.elevation; S.obs=nearStation(ST); S.allerte=AL; S.usAlerts=US; S.usQuando=Date.now(); S.cons=consensus(D);
     store("mp_cache",{lat:S.lat,lon:S.lon,at:Date.now(),D,Mr});
     render(); checkRain();
   }catch(e){
@@ -865,7 +897,7 @@ const luoghi=(k,d)=>{const v=load(k,d); return Array.isArray(v)?v.filter(f=>f&&t
 S.favs=luoghi("mp_favs",DEFAULT_FAVS.slice()); S.recent=luoghi("mp_recent",[]); S.notify=!!load("mp_notify",false);
 const last=load("mp_last",null);
 if(last&&last.lat!=null) setPlace(last.lat,last.lon,last.name,last.geo);
-else locate(()=>setPlace(44.0594,12.5683,"Rimini"));
+else locate(()=>setPlace(44.0594,12.5683,"Rimini",RIMINI_GEO));
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 if(consenso()==null) mostraConsenso();
 </script>
