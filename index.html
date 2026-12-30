@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Miip9lnZEJ0aD3yW/UBYA7N3tIZ1ta+DYjJJreLjm70=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org https://tilecache.rainviewer.com; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.weather.gov https://api-bdc.io https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-84EKal4rdsnD/YVLuYSBIQtB+uw22vFpmtQ83KO35CM=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org https://tilecache.rainviewer.com; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.weather.gov https://api-bdc.io https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d1a33">
 <meta name="description" content="Meteo Perfetto: cosa succede adesso, nelle prossime ore e nella settimana.">
@@ -271,13 +271,14 @@ const HOURLY=["temperature_2m","apparent_temperature","relative_humidity_2m","pr
 const MIN15=["precipitation"];
 function weight(m,leadH){ const t=Math.min(1,Math.max(0,(leadH-24)/48)); return m.s*(1-t)+m.l*t; }
 
-const RIMINI_GEO={cc:"IT",country:"Italia",region:"Emilia-Romagna",admin2:"Rimini"};
+const ROMA_GEO={cc:"IT",country:"Italia",region:"Lazio",admin2:"Roma"};
 const DEFAULT_FAVS=[
-  {name:"Rimini",lat:44.0594,lon:12.5683,geo:RIMINI_GEO},
-  {name:"Roma",lat:41.9028,lon:12.4964,geo:{cc:"IT",country:"Italia",region:"Lazio",admin2:"Roma"}},
+  {name:"Roma",lat:41.9028,lon:12.4964,geo:ROMA_GEO},
   {name:"Milano",lat:45.4642,lon:9.19,geo:{cc:"IT",country:"Italia",region:"Lombardia",admin2:"Milano"}},
   {name:"Bologna",lat:44.4949,lon:11.3426,geo:{cc:"IT",country:"Italia",region:"Emilia-Romagna",admin2:"Bologna"}}
 ];
+// Per i salvataggi vecchi senza regione: servono a leggere le allerte giuste
+const LUOGHI_NOTI=[...DEFAULT_FAVS,{name:"Rimini",lat:44.0594,lon:12.5683,geo:{cc:"IT",country:"Italia",region:"Emilia-Romagna",admin2:"Rimini"}}];
 const S={lat:null,lon:null,name:"",geo:null,favs:[],recent:[],data:null,marine:null,radar:null,cons:null,notify:false,lastRainAlert:0};
 
 // ===== Utilità =====
@@ -813,8 +814,8 @@ async function placeFromGps(lat,lon){
 }
 function setPlace(lat,lon,name,geo){
   lat=+lat; lon=+lon;
-  if(!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){ lat=44.0594; lon=12.5683; name="Rimini"; geo=RIMINI_GEO; }
-  if(!geo){ const noto=DEFAULT_FAVS.find(f=>f.name===name&&near(f,{lat,lon})); if(noto) geo=noto.geo; }
+  if(!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){ lat=41.9028; lon=12.4964; name="Roma"; geo=ROMA_GEO; }
+  if(!geo){ const noto=LUOGHI_NOTI.find(f=>f.name===name&&near(f,{lat,lon})); if(noto) geo=noto.geo; }
   if(S.lat!==lat||S.lon!==lon) S.usAlerts=null;
   S.lat=lat; S.lon=lon; S.name=String(name||"").replace(/\s*\((Provincia|Province|Città metropolitana)[^)]*\)\s*$/i,"").slice(0,80); S.geo=geo&&typeof geo==="object"?{cc:String(geo.cc||""),country:String(geo.country||""),region:String(geo.region||""),admin2:String(geo.admin2||"")}:null; name=S.name;
   // "Marina di Pisa (Pisa)": nome grande "Marina di Pisa", sotto "Pisa, Toscana"
@@ -897,7 +898,7 @@ const luoghi=(k,d)=>{const v=load(k,d); return Array.isArray(v)?v.filter(f=>f&&t
 S.favs=luoghi("mp_favs",DEFAULT_FAVS.slice()); S.recent=luoghi("mp_recent",[]); S.notify=!!load("mp_notify",false);
 const last=load("mp_last",null);
 if(last&&last.lat!=null) setPlace(last.lat,last.lon,last.name,last.geo);
-else locate(()=>setPlace(44.0594,12.5683,"Rimini",RIMINI_GEO));
+else locate(()=>setPlace(41.9028,12.4964,"Roma",ROMA_GEO));
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 if(consenso()==null) mostraConsenso();
 </script>

@@ -1,6 +1,6 @@
 // Tiene in memoria la pagina, così l'app si apre anche senza rete.
 // I dati meteo passano sempre dalla rete: se manca, la pagina usa l'ultimo salvataggio.
-const CACHE = "meteo-perfetto-v8";
+const CACHE = "meteo-perfetto-v9";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "privacy.html", "icon-192.png", "icon-512.png",
   "lib/leaflet/leaflet.css", "lib/leaflet/leaflet.js"];
 
